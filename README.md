@@ -39,9 +39,9 @@ Across instances, the coefficient of variation of F1 is 2.7% on NSL-KDD and unde
 │   ├── sigma_sweep/               20 flows re-explained at σ = 0.01, 0.03, 0.05, 0.1
 │   ├── bg_sensitivity/            same 20 flows with a class-balanced background
 │   ├── sample_budget/             150 and 1000 SHAP samples on one model
-│   ├── topk_sweep/                comprehensiveness for k = 1, 2, 3, 5, 7 (NSL-KDD)
+│   ├── topk_sweep/                comprehensiveness for k = 1, 2, 3, 5, 7
 │   ├── edge_cost/                 CPU timing measurements
-│   ├── model_size/                TensorFlow Lite file sizes (NSL-KDD)
+│   ├── model_size/                TensorFlow Lite file sizes
 │   └── derived/                   all summary statistics + the generated tables
 ├── logs/                          run logs, including every VERIFY ... MATCH line
 └── scripts/                       shell scripts for the longer runs on several models

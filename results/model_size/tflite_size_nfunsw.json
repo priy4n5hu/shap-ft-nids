@@ -1,0 +1,10 @@
+{
+ "dataset": "NF-UNSW-NB15-v2",
+ "weights": "nf_unsw_baseline_model_seed46.weights.h5",
+ "params": 679749,
+ "tensorflow": "2.21.0",
+ "float32_bytes": 2763476,
+ "float32_kb": 2698.7,
+ "int8_bytes": 774848,
+ "int8_kb": 756.7
+}
