@@ -1,10 +1,10 @@
-% ===== Table II (detection, NSL-KDD KDDTest+, mean +/- std over 9 runs) =====
+% ===== Detection (NSL-KDD KDDTest+, mean +/- std over 9 runs) =====
 Parameters & 239,649 \\
 F1 & $0.766 \pm 0.021$ \\
 Detection rate (recall) & $0.655 \pm 0.031$ \\
 False alarm rate & $0.072 \pm 0.009$ \\
 
-% ===== Table III (NSL-KDD, SHAP, k=5, n=80 flows/instance) =====
+% ===== Per instance (NSL-KDD, SHAP, k=5, n=80 flows/instance) =====
 % Model & Det. F1 & Comprehensiveness & Suff. gap & Stability & Noise floor & Sat. frac. \\
 Seed 44 (dev.) & 0.746 & $+0.302 \pm 0.416$ & $0.009 \pm 0.022$ & $0.792 \pm 0.124$ & $0.799$ & 0.76 \\
 Seed 45 (sbx.) & 0.770 & $+0.266 \pm 0.416$ & $0.042 \pm 0.155$ & $0.731 \pm 0.149$ & $0.767$ & 0.89 \\
@@ -18,18 +18,18 @@ Seed 52 (laptop) & 0.753 & $+0.262 \pm 0.409$ & $0.035 \pm 0.115$ & $0.771 \pm 0
 \midrule
 \emph{Cross-model (n=9)} & $0.766 \pm 0.021$ & $+0.302 \pm 0.042$ & -- & $0.788 \pm 0.030$ & $0.800 \pm 0.024$ & -- \\
 
-% ===== Table IV (cross-model: NF-UNSW-NB15-v2 n=7 vs NSL-KDD n=9) =====
+% ===== Cross-model (NF-UNSW-NB15-v2 n=7 vs NSL-KDD n=9) =====
 % Dataset & Det. F1 & Comprehensiveness & Stability & Noise floor \\
 NF-UNSW-NB15-v2 & $0.9948\pm0.0006$ & $+0.556\pm0.058$ & $0.948\pm0.008$ & $0.950\pm0.009$ \\
 NSL-KDD & $0.766\pm0.021$ & $+0.302\pm0.042$ & $0.788\pm0.030$ & $0.800\pm0.024$ \\
 
-% ===== Fig. 1 (NSL-KDD per instance) =====
+% ===== Figure: NSL-KDD per instance =====
 % xticklabels={D44,S45,S46,L42,L47,L48,L50,L51,L52}
 % F1:   (1,0.746) (2,0.770) (3,0.782) (4,0.734) (5,0.758) (6,0.795) (7,0.765) (8,0.790) (9,0.753)
 % comp: (1,0.302) (2,0.266) (3,0.329) (4,0.346) (5,0.266) (6,0.316) (7,0.256) (8,0.371) (9,0.262)
 % stab: (1,0.792) (2,0.731) (3,0.775) (4,0.792) (5,0.778) (6,0.813) (7,0.794) (8,0.842) (9,0.771)
 
-% ===== Fig. 2 (saturation fraction vs stability / comprehensiveness) =====
+% ===== Figure: saturation fraction vs stability / comprehensiveness =====
 % nsl stab: (0.76,0.792) (0.89,0.731) (0.84,0.775) (0.84,0.792) (0.85,0.778) (0.80,0.813) (0.73,0.794) (0.79,0.842) (0.79,0.771)
 % nsl comp: (0.76,0.302) (0.89,0.266) (0.84,0.329) (0.84,0.346) (0.85,0.266) (0.80,0.316) (0.73,0.256) (0.79,0.371) (0.79,0.262)
 % nfunsw stab: (0.96,0.938) (0.99,0.948) (0.95,0.942) (0.91,0.958) (0.99,0.940) (0.94,0.949) (0.96,0.958)

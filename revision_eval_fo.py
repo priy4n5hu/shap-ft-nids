@@ -1,41 +1,31 @@
 """
-ICMLDE revision (paper 1906): unified SHAP explanation + faithfulness +
-stability evaluation for ONE trained model instance.
+SHAP explanation, faithfulness and stability evaluation for ONE trained model.
 
-Replaces the pair shap_explain_day3.py -> day4_faithfulness_stability.py
-(and the NF-UNSW mirrors). Same windowed-instance wrapper (shap_utils.py),
-same metric definitions (top-k masking to background mean; cosine
-similarity of 41-dim aggregated SHAP vectors). Four fixes relative to the
-original scripts, all found while preparing the revision:
+Every model is evaluated in the same way:
 
- 1. ONE background sample, drawn with --bg-seed and independent of the
-    model, is used for KernelSHAP, for masking, AND for the stability
-    re-explanations. (The original Day 3 and Day 4 scripts drew two
-    disjoint 40-row backgrounds -- 0/40 overlap -- contradicting the
-    paper's statement that masking uses "the same 40-flow background
-    sample used for KernelSHAP itself".)
- 2. The SAME explained flows for every model (chosen with --flow-seed,
-    independent of the model's training seed), so the cross-model
-    comparison is not confounded by different flow samples. (Originally
-    seed 42/43/44 models were explained on three disjoint flow sets.)
- 3. KernelSHAP budget is configurable (--nsamples, default 500) and a
-    sigma=0 control is recorded for every flow: the identical input is
-    re-explained and compared to the original. At nsamples=150 this
-    control alone gave mean cosine 0.79 on the seed-42 model -- i.e. most
-    of the originally reported "instability" was KernelSHAP's own
-    sampling noise. At 500 it is ~0.97, at 1000 ~0.98.
- 4. Perturbation noise for flow i is seeded from (flow-seed, row, sigma,
-    draw), so every model sees identical noise vectors for the same flow.
+ 1. One background sample (--bg-seed, independent of the model) is used for
+    KernelSHAP, for masking and for the stability re-explanations.
+ 2. The same flows (--flow-seed, independent of the training seed) are explained
+    for every model, so models are not compared on different flows.
+ 3. A sigma=0 control is recorded for every flow: the unchanged input is
+    explained a second time and compared with the first explanation. This is the
+    noise floor, i.e. KernelSHAP's own sampling noise. With the default 500
+    samples its mean cosine similarity is about 0.80 on NSL-KDD and 0.95 on
+    NF-UNSW-NB15-v2. It depends on the budget: on 20 flows of one NSL-KDD model
+    it is 0.68, 0.78 and 0.88 at 150, 500 and 1000 samples.
+ 4. Perturbation noise for flow i is seeded from (flow-seed, row, sigma, draw),
+    so every model sees identical noise vectors for the same flow.
 
 Output is resumable: one JSON line per flow in <out-dir>/<tag>.jsonl.
 Re-running the same command skips flows already written, so an
-interrupted overnight run just continues.
+interrupted run just continues.
 
-Usage (from the project folder, venv active):
-  python revision_eval.py --dataset nsl    --weights baseline_model_seed47.weights.h5        --label lap47
-  python revision_eval.py --dataset nfunsw --weights nf_unsw_baseline_model_seed46.weights.h5 --label lap46
-Quick smoke test (~1 min):
-  python revision_eval.py --dataset nsl --weights baseline_model_seed47.weights.h5 --label smoke --limit 2 --nsamples 150 --n-pert 1
+Usage (from the repository folder; see the README for the file names):
+  python revision_eval_fo.py --dataset nsl --label lap47 \\
+      --weights weights/baseline_model_seed47.weights.h5 \\
+      --expect results/detection/baseline_results_seed47.json \\
+      --feature-order feature_orders/nsl_laptop.json
+Add --limit 2 --nsamples 150 --n-pert 1 for a quick smoke test (~1 min).
 """
 import argparse
 import json

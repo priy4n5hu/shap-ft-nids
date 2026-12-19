@@ -28,7 +28,9 @@ Across instances, the coefficient of variation of F1 is 2.7% on NSL-KDD and unde
 ├── shap_utils.py                  wrapper so SHAP only changes the flow being explained, not the 7 flows before it
 ├── test_shap_wrapper*.py          checks the wrapper gives the same prediction as FlowTransformer
 ├── revision_eval_fo.py            main script: explains the flows and computes all the metrics
+├── topk_sweep.py                  repeats the masking for k = 1, 2, 3, 5, 7 from the stored SHAP values
 ├── edge_cost_benchmark.py         measures prediction and explanation time on a CPU
+├── tflite_size.py                 size of a model as a TensorFlow Lite file (float32 and int8)
 ├── make_tables_ieee.py            builds the summary tables from results/ (no TensorFlow needed)
 ├── feature_orders/                column order each model was trained with (read the section below)
 ├── results/
@@ -37,11 +39,12 @@ Across instances, the coefficient of variation of F1 is 2.7% on NSL-KDD and unde
 │   ├── sigma_sweep/               20 flows re-explained at σ = 0.01, 0.03, 0.05, 0.1
 │   ├── bg_sensitivity/            same 20 flows with a class-balanced background
 │   ├── sample_budget/             150 and 1000 SHAP samples on one model
+│   ├── topk_sweep/                comprehensiveness for k = 1, 2, 3, 5, 7 (NSL-KDD)
 │   ├── edge_cost/                 CPU timing measurements
+│   ├── model_size/                TensorFlow Lite file sizes (NSL-KDD)
 │   └── derived/                   all summary statistics + the generated tables
 ├── logs/                          run logs, including every VERIFY ... MATCH line
-└── scripts/                       shell scripts as originally run (they assume a flat folder with weights
-                                   and result files next to the code)
+└── scripts/                       shell scripts for the longer runs on several models
 ```
 
 ## The models
@@ -85,8 +88,7 @@ The trained weights are in `weights.zip` on the [Releases](../../releases) page.
 The datasets are not included. Create a `data/` folder first.
 
 - **NSL-KDD**: download `KDDTrain+.txt` and `KDDTest+.txt` from the [Canadian Institute for Cybersecurity](https://www.unb.ca/cic/datasets/nsl.html), put them in `data/` and run `python prepare_nsl_kdd.py`. The official train/test split is used.
-- **NF-UNSW-NB15-v2** (from [Sarhan et al., University of Queensland](https://staff.itee.uq.edu.au/marius/NIDS_datasets/)): a cleaned parquet export with 1,986,745 flows was used. Run `python prepare_nf_unsw.py path/to/NF-UNSW-NB15-V2.parquet`. The script keeps the 37 features FlowTransformer uses for this format, samples 30,000 benign flows and up to 4,000 per attack type, does a stratified 80/20 split and shuffles the rows (seed 42).
-<!-- TODO before publishing: add the exact download link for the cleaned parquet export. -->
+- **NF-UNSW-NB15-v2** (from [Sarhan et al., University of Queensland](https://staff.itee.uq.edu.au/marius/NIDS_datasets/)): a cleaned parquet export (`NF-UNSW-NB15-V2.parquet`, 1,986,745 flows, no missing or duplicate rows) was used. A cleaned export with this file name is on [Kaggle](https://www.kaggle.com/datasets/dhoogla/nfunswnb15v2); the script prints the number of rows, which should be 1,986,745. Run `python prepare_nf_unsw.py path/to/NF-UNSW-NB15-V2.parquet`. The script keeps the 37 features FlowTransformer uses for this format, samples 30,000 benign flows and up to 4,000 per attack type, does a stratified 80/20 split and shuffles the rows (seed 42).
 
 ## Input column order
 
@@ -95,6 +97,8 @@ FlowTransformer builds its list of numeric columns from a Python `set` (line 195
 Every command below therefore passes `--feature-order` with the order the model was trained with, and `--expect`, which recomputes the full test-set confusion matrix and stops if it does not match the one recorded during training. All 16 models print `VERIFY ... MATCH` from a fresh clone with no cache.
 
 The laptop and VM models were trained with a shared cache and use the same order (`nsl_laptop.json`, `nfunsw_laptop.json`). The orders of the three `dev` models were recovered from their saved outputs.
+
+Three more models trained on the development setup (NSL-KDD seeds 42 and 43, NF-UNSW-NB15-v2 seed 42) are excluded from all results. Their column order was not recovered, so they do not reproduce their recorded test results and their explanations would not be valid. `logs/verify_runs.log` shows them as `MISMATCH`. The other `MISMATCH` lines there are `dev` models loaded without their own column order, as a check.
 
 ## Usage
 
@@ -132,7 +136,22 @@ For NF-UNSW-NB15-v2, use `--dataset nfunsw` and the `nf_unsw_*` files. The defau
 | class-balanced background | `--n-per-class 10 --bg-mode stratified` |
 | number of SHAP samples | `--n-per-class 10 --nsamples 150` or `--nsamples 1000` |
 
+The scripts in `scripts/` run the first two checks on all nine models they use.
+
 KernelSHAP is stochastic, so re-runs give values close to the stored ones but not identical.
+
+Repeat the masking for other values of k (a few minutes per dataset; SHAP is not re-run):
+
+```bash
+python topk_sweep.py --dataset nsl
+python topk_sweep.py --dataset nfunsw
+```
+
+Measure the TensorFlow Lite file size:
+
+```bash
+python tflite_size.py --dataset nsl --weights weights/baseline_model_seed47.weights.h5
+```
 
 Time prediction and explanation on a CPU:
 

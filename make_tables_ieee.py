@@ -1,9 +1,9 @@
-"""Regenerate the corrected numbers for the IEEEtran paper's Tables II-IV and Figs. 1-2
+"""Regenerate the detection and explanation tables and the figure coordinates
 from the raw result files in this repository (no TensorFlow needed).
 
     python3 make_tables_ieee.py            # writes results/derived/tables_ieee_corrected.tex and prints a summary
 
-Protocol behind every number (the revised, order-verified protocol):
+Protocol behind every number:
   * 80 test flows per dataset (40 benign + 40 attack, flow-seed 2026), identical for every instance
   * one 40-flow random training background (bg-seed 2026) for KernelSHAP AND for masking
   * KernelSHAP nsamples=500 (SHAP default l1_reg="num_features(10)"), top-k=5
@@ -11,7 +11,7 @@ Protocol behind every number (the revised, order-verified protocol):
     noise floor: one re-explanation of the unperturbed input (sigma=0)
   * every instance reproduces its stored test-set confusion matrix (see logs/verify_runs.log,
     logs/run_sig_laptop.log)
-Conventions (same as the revised ICMLDE manuscript): per-flow +/- is the population SD over the
+Conventions: per-flow +/- is the population SD over the
 80 flows; cross-instance +/- is the sample SD (ddof=1); saturation fraction is rounded half-up.
 """
 import json, os, glob
@@ -63,13 +63,13 @@ def agg(ds, labs, key):
 
 
 out = []
-# ---------------- Table II: detection (NSL-KDD, 9 instances) ----------------
+# ---------------- detection (NSL-KDD, 9 instances) ----------------
 f1m, f1s, _ = agg("nsl", NSL, "f1"); rm, rs, _ = agg("nsl", NSL, "rec"); am, as_, _ = agg("nsl", NSL, "far")
-out += [f"% ===== Table II (detection, NSL-KDD KDDTest+, mean +/- std over {len(NSL)} runs) =====",
+out += [f"% ===== Detection (NSL-KDD KDDTest+, mean +/- std over {len(NSL)} runs) =====",
         "Parameters & 239,649 \\\\", f"F1 & ${f1m:.3f} \\pm {f1s:.3f}$ \\\\",
         f"Detection rate (recall) & ${rm:.3f} \\pm {rs:.3f}$ \\\\", f"False alarm rate & ${am:.3f} \\pm {as_:.3f}$ \\\\", ""]
-# ---------------- Table III: per instance, NSL-KDD ----------------
-out.append("% ===== Table III (NSL-KDD, SHAP, k=5, n=80 flows/instance) =====")
+# ---------------- per instance, NSL-KDD ----------------
+out.append("% ===== Per instance (NSL-KDD, SHAP, k=5, n=80 flows/instance) =====")
 out.append("% Model & Det. F1 & Comprehensiveness & Suff. gap & Stability & Noise floor & Sat. frac. \\\\")
 for l in NSL:
     m = D[("nsl", l)]
@@ -78,20 +78,20 @@ for l in NSL:
 cm, cs, C = agg("nsl", NSL, "comp"); sm, ss, St = agg("nsl", NSL, "stab"); nm, ns, _ = agg("nsl", NSL, "null")
 out += ["\\midrule", f"\\emph{{Cross-model (n={len(NSL)})}} & ${f1m:.3f} \\pm {f1s:.3f}$ & ${cm:+.3f} \\pm {cs:.3f}$ & -- & "
         f"${sm:.3f} \\pm {ss:.3f}$ & ${nm:.3f} \\pm {ns:.3f}$ & -- \\\\", ""]
-# ---------------- Table IV: cross-model, both datasets ----------------
+# ---------------- cross-model, both datasets ----------------
 uf, ufs, UF = agg("nfunsw", NF, "f1"); uc, ucs, UC = agg("nfunsw", NF, "comp"); us, uss, US = agg("nfunsw", NF, "stab"); un, uns, _ = agg("nfunsw", NF, "null")
-out += [f"% ===== Table IV (cross-model: NF-UNSW-NB15-v2 n={len(NF)} vs NSL-KDD n={len(NSL)}) =====",
+out += [f"% ===== Cross-model (NF-UNSW-NB15-v2 n={len(NF)} vs NSL-KDD n={len(NSL)}) =====",
         "% Dataset & Det. F1 & Comprehensiveness & Stability & Noise floor \\\\",
         f"NF-UNSW-NB15-v2 & ${uf:.4f}\\pm{ufs:.4f}$ & ${uc:+.3f}\\pm{ucs:.3f}$ & ${us:.3f}\\pm{uss:.3f}$ & ${un:.3f}\\pm{uns:.3f}$ \\\\",
         f"NSL-KDD & ${f1m:.3f}\\pm{f1s:.3f}$ & ${cm:+.3f}\\pm{cs:.3f}$ & ${sm:.3f}\\pm{ss:.3f}$ & ${nm:.3f}\\pm{ns:.3f}$ \\\\", ""]
 # ---------------- Figures ----------------
 tick = {"dev": "D", "sbx": "S", "lap": "L", "sig": "L"}
-out += ["% ===== Fig. 1 (NSL-KDD per instance) =====",
+out += ["% ===== Figure: NSL-KDD per instance =====",
         "% xticklabels={" + ",".join(tick[l[:3]] + l[3:] for l in NSL) + "}",
         "% F1:   " + " ".join(f"({i + 1},{D[('nsl', l)]['f1']:.3f})" for i, l in enumerate(NSL)),
         "% comp: " + " ".join(f"({i + 1},{D[('nsl', l)]['comp']:.3f})" for i, l in enumerate(NSL)),
         "% stab: " + " ".join(f"({i + 1},{D[('nsl', l)]['stab']:.3f})" for i, l in enumerate(NSL)), "",
-        "% ===== Fig. 2 (saturation fraction vs stability / comprehensiveness) ====="]
+        "% ===== Figure: saturation fraction vs stability / comprehensiveness ====="]
 for ds, labs in (("nsl", NSL), ("nfunsw", NF)):
     out.append(f"% {ds} stab: " + " ".join(f"({hu(D[(ds, l)]['sat'])},{D[(ds, l)]['stab']:.3f})" for l in labs))
     out.append(f"% {ds} comp: " + " ".join(f"({hu(D[(ds, l)]['sat'])},{D[(ds, l)]['comp']:.3f})" for l in labs))
@@ -101,7 +101,7 @@ out += ["", f"% CV F1: NSL {cv(agg('nsl', NSL, 'f1')[2]):.1f}% | NF {cv(UF):.2f}
 open(os.path.join(K, "results/derived/tables_ieee_corrected.tex"), "w").write("\n".join(out) + "\n")
 print("\n".join(out))
 
-# ---------------- self-check against the stats file used for the ICMLDE manuscript ----------------
+# ---------------- self-check against the stored statistics ----------------
 ST = json.load(open(os.path.join(K, "results/derived/stats_v2.json")))
 for ds, labs in (("nsl", NSL), ("nfunsw", NF)):
     X = ST[ds]
@@ -111,4 +111,4 @@ for ds, labs in (("nsl", NSL), ("nfunsw", NF)):
     for l in labs:
         for key in ("comp", "suff", "stab", "null", "sat"):
             assert abs(ST["inst"][f"{ds}:{l}"][key] - D[(ds, l)][key]) < 1e-12, (ds, l, key)
-print("\nSelf-check passed: every value equals results/derived/stats_v2.json (the ICMLDE manuscript's source).")
+print("\nSelf-check passed: every value equals results/derived/stats_v2.json.")

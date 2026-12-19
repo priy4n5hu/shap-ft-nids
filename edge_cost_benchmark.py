@@ -1,28 +1,26 @@
 """
-iSES 2026 Paper 358 -- edge-cost benchmark (answers Reviewers 2 and 6).
+Edge-cost benchmark: what detection and explanation cost on the machine it runs on.
 
-Measures, for ONE trained instance, on the machine it runs on:
+Measures, for ONE trained model:
   1. model size: trainable parameters and weights-file size;
   2. memory: process RSS after loading the data, after loading the model, and peak;
   3. inference latency for ONE window (batch 1, the deployment case): median / p95 over many calls;
   4. batch throughput (windows per second at batch 256);
-  5. cost of explaining ONE flow: one KernelSHAP explanation (500 samples, 40-flow background,
-     same wrapper as the paper) and the full per-flow evaluation the paper runs
+  5. cost of explaining ONE flow: one KernelSHAP explanation (500 samples, 40-flow background)
+     and the full per-flow evaluation
      (1 explanation + 1 sigma=0 re-explanation + 5 perturbed re-explanations).
 
-Safety: it first re-checks the column order by reproducing the instance's stored test-set
-confusion matrix (--expect), exactly like revision_eval_fo.py, and aborts on a mismatch.
+It first reproduces the model's stored test-set confusion matrix (--expect), exactly like
+revision_eval_fo.py, and aborts on a mismatch.
 
-Run from the project folder that holds revision_eval_fo.py, shap_utils.py, framework/, data/ and cache/
-(venv active). Close other heavy programs first; keep the laptop plugged in.
-
-  python edge_cost_benchmark.py --dataset nsl    --weights baseline_model_seed47.weights.h5        --expect baseline_results_seed47.json        --label lap47
-  python edge_cost_benchmark.py --dataset nfunsw --weights nf_unsw_baseline_model_seed46.weights.h5 --expect nf_unsw_baseline_results_seed46.json --label lap46
-  (optional, single CPU thread, closer to a small edge device)
-  python edge_cost_benchmark.py --dataset nsl    --weights baseline_model_seed47.weights.h5        --expect baseline_results_seed47.json        --label lap47 --threads 1
+Usage (from the repository folder; close other heavy programs and keep a laptop plugged in):
+  python edge_cost_benchmark.py --dataset nsl --label lap47 \\
+      --weights weights/baseline_model_seed47.weights.h5 \\
+      --expect results/detection/baseline_results_seed47.json \\
+      --feature-order feature_orders/nsl_laptop.json
+Add --threads 1 for a single CPU thread, closer to a small edge device.
 
 Each run takes about 5-15 minutes. It writes edge_cost_<dataset>_<label>[_t1].json and prints a summary.
-Send back the printed SUMMARY blocks (or the .json files).
 """
 import argparse
 import json
@@ -62,7 +60,7 @@ def main():
     ap.add_argument("--dataset", choices=["nsl", "nfunsw"], required=True)
     ap.add_argument("--weights", required=True)
     ap.add_argument("--expect", required=True, help="stored baseline results JSON for this weights file")
-    ap.add_argument("--feature-order", default=None, help="only for development-machine weights (not needed on the laptop)")
+    ap.add_argument("--feature-order", default=None, help="JSON with the column order the weights were trained with (see README)")
     ap.add_argument("--label", required=True)
     ap.add_argument("--threads", type=int, default=0, help="0 = TensorFlow default; 1 = single thread")
     ap.add_argument("--n-latency", type=int, default=300, help="batch-1 calls timed for latency")

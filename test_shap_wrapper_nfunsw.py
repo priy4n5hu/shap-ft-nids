@@ -1,6 +1,9 @@
-"""Verify the SHAP wrapper against NF-UNSW-NB15-v2 before trusting anything
-built on it -- same check as test_shap_wrapper.py did for NSL-KDD."""
+"""Same check as test_shap_wrapper.py, for NF-UNSW-NB15-v2. Needs
+data/NF-UNSW-NB15-v2-prepared.csv and the released weights in weights/."""
+import json
+
 import numpy as np
+from revision_eval_fo import ReorderedModel
 from shap_utils import load_trained, build_feature_columns_map, WindowedInstanceExplainer
 from prepare_nf_unsw import nf_unsw_nb15_v2
 
@@ -9,8 +12,11 @@ ft, m = load_trained(
     data_path="data/NF-UNSW-NB15-v2-prepared.csv",
     dataset_name="NF-UNSW-NB15-v2",
     dataset_spec=nf_unsw_nb15_v2,
-    weights_path="nf_unsw_baseline_model_seed42.weights.h5",
+    weights_path="weights/nf_unsw_baseline_model_seed42.weights.h5",
 )
+# Feed the numeric inputs in the order this model was trained with (see README).
+order = json.load(open("feature_orders/nfunsw_laptop.json"))["order"]
+m = ReorderedModel(m, list(ft.model_input_spec.feature_names), order)
 feature_columns_map, feature_col_idx_map, all_columns = build_feature_columns_map(ft)
 print("Num original features:", len(feature_columns_map))
 print("Num flat (one-hot expanded) columns:", len(all_columns))

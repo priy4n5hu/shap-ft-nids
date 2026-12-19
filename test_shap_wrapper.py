@@ -1,7 +1,15 @@
+"""Checks that the SHAP wrapper gives the same prediction as FlowTransformer (NSL-KDD).
+Needs data/NSL-KDD.csv and the released weights in weights/."""
+import json
+
 import numpy as np
+from revision_eval_fo import ReorderedModel
 from shap_utils import load_trained, build_feature_columns_map, WindowedInstanceExplainer
 
-ft, m = load_trained(seed=42)
+ft, m = load_trained(seed=42, weights_path="weights/baseline_model_seed42.weights.h5")
+# Feed the numeric inputs in the order this model was trained with (see README).
+order = json.load(open("feature_orders/nsl_laptop.json"))["order"]
+m = ReorderedModel(m, list(ft.model_input_spec.feature_names), order)
 feature_columns_map, feature_col_idx_map, all_columns = build_feature_columns_map(ft)
 print("Num original features:", len(feature_columns_map))
 print("Num flat (one-hot expanded) columns:", len(all_columns))

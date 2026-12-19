@@ -106,7 +106,7 @@ eval_results.to_csv(f"baseline_eval_results_full_seed{SEED}.csv", index=False)
 m.save_weights(f"baseline_model_seed{SEED}.weights.h5")
 print(f"Wrote baseline_model_seed{SEED}.weights.h5")
 
-print("\n--- SUMMARY (for Table I) ---")
+print("\n--- SUMMARY ---")
 for k, v in summary.items():
     print(f"{k}: {v}")
 print("\nWrote baseline_results.json and baseline_eval_results_full.csv")
