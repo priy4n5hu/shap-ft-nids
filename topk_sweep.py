@@ -24,7 +24,7 @@ from framework.enumerations import EvaluationDatasetSampling
 from revision_eval_fo import DATASETS, ReorderedModel, dataset_spec
 from shap_utils import WindowedInstanceExplainer, build_feature_columns_map, build_flow_transformer
 
-# label -> file in feature_orders/ (same table as in the README)
+# label -> file in feature_orders/
 MODELS = {
     "nsl": {"dev44": "nsl_dev44", "sbx45": "nsl_laptop", "sbx46": "nsl_laptop", "lap42": "nsl_laptop",
             "lap47": "nsl_laptop", "lap48": "nsl_laptop", "sig50": "nsl_laptop", "sig51": "nsl_laptop",

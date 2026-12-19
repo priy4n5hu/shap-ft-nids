@@ -20,7 +20,7 @@ Output is resumable: one JSON line per flow in <out-dir>/<tag>.jsonl.
 Re-running the same command skips flows already written, so an
 interrupted run just continues.
 
-Usage (from the repository folder; see the README for the file names):
+Usage (from the repository folder):
   python revision_eval_fo.py --dataset nsl --label lap47 \\
       --weights weights/baseline_model_seed47.weights.h5 \\
       --expect results/detection/baseline_results_seed47.json \\
