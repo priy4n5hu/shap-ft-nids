@@ -1,0 +1,10 @@
+{
+ "dataset": "NSL-KDD",
+ "weights": "baseline_model_seed47.weights.h5",
+ "params": 239649,
+ "tensorflow": "2.21.0",
+ "float32_bytes": 1003584,
+ "float32_kb": 980.1,
+ "int8_bytes": 321552,
+ "int8_kb": 314.0
+}
