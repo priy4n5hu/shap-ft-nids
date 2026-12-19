@@ -1,12 +1,12 @@
 """
 Edge-cost benchmark: what detection and explanation cost on the machine it runs on.
 
-Measures, for ONE trained model:
+Measures, for one trained model:
   1. model size: trainable parameters and weights-file size;
   2. memory: process RSS after loading the data, after loading the model, and peak;
-  3. inference latency for ONE window (batch 1, the deployment case): median / p95 over many calls;
+  3. inference latency for one window (batch 1, the deployment case): median / p95 over many calls;
   4. batch throughput (windows per second at batch 256);
-  5. cost of explaining ONE flow: one KernelSHAP explanation (500 samples, 40-flow background)
+  5. cost of explaining one flow: one KernelSHAP explanation (500 samples, 40-flow background)
      and the full per-flow evaluation
      (1 explanation + 1 sigma=0 re-explanation + 5 perturbed re-explanations).
 
@@ -151,7 +151,7 @@ def main():
     del inp, xs
     out["rss_mb_after_inference"] = rss_mb()
 
-    # --- explanation cost: same wrapper, background and flows as the paper ---
+    # --- explanation cost: same wrapper, background and flows as revision_eval_fo.py ---
     _, idx_map, cols = build_feature_columns_map(ft)
     ex = WindowedInstanceExplainer(ft, M, idx_map, cols)
     Y = np.asarray(ft.y).astype(str)

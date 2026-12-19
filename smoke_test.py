@@ -1,10 +1,6 @@
-"""
-Day-1 smoke test: verifies the full FlowTransformer pipeline (preprocessing ->
-input encoding -> shallow transformer -> LastToken head -> train/eval) runs
-end-to-end against the real NSL-KDD.csv we prepared, using the framework's
-real API (not a guessed one). Kept tiny (few steps, 1 epoch, small sample)
-so it finishes fast on CPU -- this is NOT the baseline run, just a pipeline
-sanity check per Day 1 of the timeline.
+"""Quick check that loading, training and evaluation run on NSL-KDD.
+
+Trains for 10 steps only, so the scores it prints are not meaningful.
 """
 import os
 import time
@@ -23,8 +19,7 @@ t0 = time.time()
 
 pre_processing = StandardPreProcessing(n_categorical_levels=32)
 
-# Shallow 2-layer encoder + Last Token head, matching the blueprint's
-# "Shallow encoder, Last Token" baseline configuration.
+# Same model as in baseline_train.py
 ft = FlowTransformer(
     pre_processing=pre_processing,
     input_encoding=NoInputEncoder(),
@@ -49,7 +44,7 @@ print(f"[{time.time()-t0:.1f}s] Model built. Param count: {m.count_params():,}")
 m.compile(optimizer="adam", loss="binary_crossentropy", metrics=["binary_accuracy"])
 print(f"[{time.time()-t0:.1f}s] Model compiled")
 
-# Tiny run: just enough to prove train + eval loop executes without error.
+# One epoch of 10 steps
 train_results, eval_results, final_epoch = ft.evaluate(
     m, batch_size=128, epochs=1, steps_per_epoch=10, early_stopping_patience=1
 )

@@ -1,5 +1,5 @@
 """
-SHAP explanation, faithfulness and stability evaluation for ONE trained model.
+SHAP explanation, faithfulness and stability evaluation for one trained model.
 
 Every model is evaluated in the same way:
 
@@ -59,8 +59,7 @@ def dataset_spec(key):
 
 
 class BatchedExplainer(WindowedInstanceExplainer):
-    """Same windowing as shap_utils.WindowedInstanceExplainer; only the
-    prediction batch size is larger (pure speed-up, identical outputs)."""
+    """WindowedInstanceExplainer with a larger prediction batch size, for speed."""
 
     def __init__(self, *a, batch_size=4096, **kw):
         super().__init__(*a, **kw)
@@ -89,11 +88,10 @@ def cosine(a, b):
 
 
 class ReorderedModel:
-    """Feeds the numeric inputs in the order the weights were TRAINED with.
-    FlowTransformer builds its numeric feature list from a Python set, so the
-    order depends on the process's hash seed unless a preprocessing cache is
-    shared; weights trained in another environment must be fed in their own
-    training order. Categorical inputs (fixed spec order) are unchanged."""
+    """Feeds the numeric inputs in the order the weights were trained with.
+
+    FlowTransformer takes its numeric feature order from a Python set, so it can
+    differ between runs (see README). Categorical inputs have a fixed order."""
 
     def __init__(self, m, names, num_order):
         self.m = m
@@ -177,7 +175,7 @@ def main():
     print(f"[{time.time()-t0:.1f}s] {ds['name']} loaded, weights={a.weights}, "
           f"{len(names)} features / {len(cols)} flat columns ({len(num_idx)} numeric)", flush=True)
 
-    # --- explained flows: identical for every model ---
+    # --- explained flows, the same for every model ---
     ws = ft.parameters.window_size
     test_idx = np.argwhere(~ft.training_mask).reshape(-1)
     safe = test_idx[test_idx - (ws - 1) >= test_idx[0]]
@@ -190,7 +188,7 @@ def main():
     if a.limit:
         chosen = np.concatenate([chosen[: (a.limit + 1) // 2], chosen[a.n_per_class: a.n_per_class + a.limit // 2]])
 
-    # --- ONE background, used everywhere ---
+    # --- background, shared by KernelSHAP and the masking ---
     train_idx = np.argwhere(ft.training_mask).reshape(-1)
     brng = np.random.RandomState(a.bg_seed)
     if a.bg_mode == "random":

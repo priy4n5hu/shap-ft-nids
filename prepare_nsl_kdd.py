@@ -1,16 +1,12 @@
-"""
-Converts the raw, headerless NSL-KDD KDDTrain+.txt / KDDTest+.txt files into
-a single CSV matching framework.dataset_specification.NamedDatasetSpecifications.nsl_kdd:
-  - 41 named feature columns (exact names FlowTransformer expects)
-  - 'class' column (raw attack-name string; benign rows are 'normal')
-  - 'is_test' column (0 = train split, 1 = official KDDTest+ split)
-  - 'difficulty' column kept but NOT in include_fields, so FlowTransformer ignores it
+"""Merge KDDTrain+.txt and KDDTest+.txt into data/NSL-KDD.csv.
 
-Run once to produce data/NSL-KDD.csv, then point FlowTransformer's dataset_path at it.
+The raw files have no header. This adds the 41 feature names, the class label
+('normal' for benign flows), the difficulty score (not used by the model) and
+is_test, which is 1 for KDDTest+.
 """
 import pandas as pd
 
-# Official NSL-KDD 41 feature names, in file-column order (KDD Cup 99 / NSL-KDD standard).
+# Column names in file order
 COLUMNS = [
     'duration', 'protocol_type', 'service', 'flag', 'src_bytes', 'dst_bytes',
     'land', 'wrong_fragment', 'urgent', 'hot', 'num_failed_logins', 'logged_in',

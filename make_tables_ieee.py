@@ -5,7 +5,7 @@ from the raw result files in this repository (no TensorFlow needed).
 
 Protocol behind every number:
   * 80 test flows per dataset (40 benign + 40 attack, flow-seed 2026), identical for every instance
-  * one 40-flow random training background (bg-seed 2026) for KernelSHAP AND for masking
+  * one 40-flow random training background (bg-seed 2026) for both KernelSHAP and masking
   * KernelSHAP nsamples=500 (SHAP default l1_reg="num_features(10)"), top-k=5
   * stability: cosine similarity, sigma=0.03 on numeric features, mean of 5 draws;
     noise floor: one re-explanation of the unperturbed input (sigma=0)

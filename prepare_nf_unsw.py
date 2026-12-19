@@ -1,24 +1,17 @@
-"""
-Day 5: prepare NF-UNSW-NB15-v2 for FlowTransformer, from the real parquet
-file (the "cleaned" V2 export -- 1,986,745 rows, 0 nulls, 0 duplicates,
-no raw IPV4_SRC_ADDR/IPV4_DST_ADDR columns -- confirmed by inspection,
-not assumed).
+"""Build data/NF-UNSW-NB15-v2-prepared.csv from the cleaned NF-UNSW-NB15-v2 parquet file.
 
-Field list and categorical/numeric split follow FlowTransformer's OWN
-pre-built specs for this exact NetFlow-v2 feature family
-(NamedDatasetSpecifications.unified_flow_format / cse_cic_ids_2018 in
-framework/dataset_specification.py) rather than my own guess -- e.g. the
-framework authors treat L4_SRC_PORT/L4_DST_PORT as categorical, which
-I would have gotten wrong left to my own reasoning. Their reference list
-excludes 4 fields present in this parquet (DNS_QUERY_ID, DNS_QUERY_TYPE,
-DNS_TTL_ANSWER, FTP_COMMAND_RET_CODE) -- dropped here too, for consistency
-with established precedent rather than introducing a new inconsistent
-choice.
+    python prepare_nf_unsw.py path/to/NF-UNSW-NB15-V2.parquet
 
-Heavily imbalanced dataset (Benign 1,911,666 / attack 75,079 total across
-9 categories, from Exploits=29,905 down to Worms=164) -- samples per
-class with a cap on the large classes, keeping ALL of the rare ones
-(otherwise Worms/Backdoor/Analysis would nearly vanish).
+The cleaned file has 1,986,745 flows (1,911,666 benign, 75,079 attacks in 9 classes),
+no missing values, no duplicates and no IP address columns.
+
+The 37 features and the categorical/numeric split follow FlowTransformer's own
+specification for the NetFlow v2 format (framework/dataset_specification.py), which
+treats ports as categorical and leaves out the three DNS fields and
+FTP_COMMAND_RET_CODE.
+
+Classes are sampled with a cap, because the attack classes range from 29,905 flows
+(Exploits) to 164 (Worms). Classes below the cap are kept whole.
 """
 import numpy as np
 import pandas as pd
@@ -26,19 +19,11 @@ import pandas as pd
 from framework.dataset_specification import DatasetSpecification
 
 SEED = 42
-SAMPLE_PER_CLASS_CAP = 4000   # applied to each ATTACK category (9 of them)
-BENIGN_CAP = 30000            # Benign is a single class but should dominate
-                                # the working set the way it dominates the
-                                # real population (96%) -- capping it at the
-                                # same per-class number as each individual
-                                # attack category (a real mistake in an
-                                # earlier version of this script) inflated
-                                # the attack rate to 82% and produced a
-                                # trivially easy, unrealistic 99.99% F1.
+SAMPLE_PER_CLASS_CAP = 4000   # per attack class
+BENIGN_CAP = 30000            # higher, so that benign flows stay the majority
 TEST_FRAC = 0.2
 
-# Same 37 fields as FlowTransformer's own unified_flow_format/cse_cic_ids_2018
-# specs (established precedent for this exact NetFlow-v2 feature family).
+# Same fields as unified_flow_format and cse_cic_ids_2018 in FlowTransformer
 INCLUDE_FIELDS = [
     'NUM_PKTS_UP_TO_128_BYTES', 'SRC_TO_DST_SECOND_BYTES', 'OUT_PKTS', 'OUT_BYTES',
     'NUM_PKTS_128_TO_256_BYTES', 'DST_TO_SRC_AVG_THROUGHPUT', 'DURATION_IN',
@@ -89,7 +74,7 @@ if __name__ == "__main__":
     print(f"Total: {len(sampled)}  (attack rate: {attack_rate:.1%}, "
           f"vs. {(df['Attack']!='Benign').mean():.1%} in the full population)")
 
-    # Stratified train/test split (no official split exists for this dataset).
+    # Stratified train/test split (there is no official one)
     is_test = np.zeros(len(sampled), dtype=int)
     for cls, group in sampled.groupby("Attack"):
         idx = group.index.values
@@ -100,15 +85,9 @@ if __name__ == "__main__":
     print(f"\nTrain/test split: {(sampled['is_test']==0).sum()} train, "
           f"{(sampled['is_test']==1).sum()} test")
 
-    # CRITICAL: shuffle row order before writing. groupby+concat above left
-    # rows clustered in contiguous same-Attack-class blocks (confirmed:
-    # 100% of consecutive rows shared the same label pre-shuffle). Since
-    # FlowTransformer builds each flow's context window from the preceding
-    # rows in FILE order, unshuffled data would give every window 7
-    # same-class neighbors -- near-free signal via context homogeneity,
-    # not genuine sequence modeling. Caught this via a direct check after
-    # the first training run came back at a suspicious, exactly-perfect
-    # F1=1.0 -- fixed here rather than reporting that number.
+    # Shuffle the rows. After the sampling above they are grouped by class, and the
+    # 7 context flows of each window are the preceding rows, so without shuffling
+    # almost every window would contain a single class.
     sampled = sampled.sample(frac=1.0, random_state=rng).reset_index(drop=True)
     same_as_prev = (sampled["Attack"] == sampled["Attack"].shift()).mean()
     print(f"After shuffling: fraction of consecutive rows sharing the same "

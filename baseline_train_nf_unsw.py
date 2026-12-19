@@ -1,8 +1,8 @@
-"""
-Day 5: baseline training on NF-UNSW-NB15-v2, mirroring baseline_train.py's
-NSL-KDD protocol exactly (same architecture, same training-loop params,
-same FilterColumn/is_test evaluation approach) so the two datasets are a
-genuine apples-to-apples comparison, not just superficially similar.
+"""Train one model on NF-UNSW-NB15-v2 and evaluate it on the held-out 20%.
+
+    python baseline_train_nf_unsw.py SEED
+
+Same architecture, training settings and evaluation method as baseline_train.py.
 """
 import json
 import sys

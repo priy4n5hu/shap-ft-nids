@@ -1,19 +1,10 @@
-"""
-Shared infrastructure for Day 3 (SHAP) and Day 4 (faithfulness/stability).
+"""Model loading and the wrapper used to explain single flows with SHAP.
 
-The tricky part: FlowTransformer classifies a flow using a *window* of the
-preceding `window_size` flows (self-attention over the window), with the
-LastToken head reading only the final position's representation. So
-"explaining flow i" means: hold the flow's real preceding context fixed,
-and let SHAP perturb only flow i's own feature values (the last position
-in the window) -- this mirrors standard per-instance feature attribution
-while respecting the model's actual windowed input contract.
+FlowTransformer classifies a flow from a window of 8 flows: the flow itself and the
+7 before it. To explain one flow, the 7 context flows keep their real values and only
+the features of the last flow in the window are changed.
 
-This module rebuilds FlowTransformer's internal feature_columns_map logic
-(numeric feature -> single column; one-hot categorical feature -> list of
-columns) exactly as flow_transformer.py's evaluate() does internally, so
-the windowed arrays we hand to model.predict() are byte-for-byte the same
-shape/order the model was trained on.
+The inputs are built in the same shape and order as in FlowTransformer's evaluate().
 """
 import numpy as np
 import pandas as pd
@@ -30,7 +21,7 @@ from implementations.transformers.basic_transformers import BasicTransformer
 
 
 def build_flow_transformer():
-    """Rebuilds the exact architecture used in baseline_train.py (untrained)."""
+    """Untrained model setup, same as in baseline_train.py."""
     pre_processing = StandardPreProcessing(n_categorical_levels=32)
     ft = FlowTransformer(
         pre_processing=pre_processing,
@@ -45,12 +36,10 @@ def build_flow_transformer():
 def load_trained(seed: int, data_path: str = "data/NSL-KDD.csv",
                   dataset_name: str = "NSL-KDD", dataset_spec=None,
                   weights_path: str = None):
-    """Loads data + rebuilds model + restores trained weights for a given seed.
+    """Load the dataset, build the model and load trained weights.
 
-    Defaults preserve the original NSL-KDD behavior used by Day 3/4 scripts.
-    For a different dataset (e.g. NF-UNSW-NB15-v2), pass dataset_name,
-    dataset_spec (a framework.dataset_specification.DatasetSpecification),
-    and weights_path explicitly.
+    The defaults are for NSL-KDD. For NF-UNSW-NB15-v2, also pass data_path,
+    dataset_name, dataset_spec and weights_path.
     """
     if dataset_spec is None:
         dataset_spec = NamedDatasetSpecifications.nsl_kdd
@@ -69,10 +58,9 @@ def load_trained(seed: int, data_path: str = "data/NSL-KDD.csv",
 
 
 def build_feature_columns_map(ft):
-    """Exact replica of FlowTransformer's internal samplewise_to_featurewise mapping:
-    numeric feature -> its own column name; one-hot categorical -> list of its
-    dummy columns. Also returns the column-index version (into ft.X.columns)
-    for fast numpy slicing.
+    """Map each feature to its columns in ft.X (one for numeric features, one per
+    level for categorical ones). Returns the mapping by name, the mapping by index,
+    and the list of all columns.
     """
     spec = ft.model_input_spec
     feature_columns_map = {}
@@ -91,10 +79,10 @@ def build_feature_columns_map(ft):
 
 
 class WindowedInstanceExplainer:
-    """For one target flow (by row index i1 into ft.X), fixes the real preceding
-    window context and exposes a predict_fn(Z) -> P(attack) that SHAP can call,
-    where Z is (n_samples, n_flat_features) in ft.X's column order and only the
-    TARGET position (the flow itself) varies across rows of Z.
+    """Gives SHAP a function predict_fn(Z) -> P(attack) for one flow.
+
+    Each row of Z holds feature values for that flow, in the column order of ft.X.
+    The 7 preceding flows stay fixed.
     """
 
     def __init__(self, ft, model, feature_col_idx_map, all_columns):
@@ -107,28 +95,24 @@ class WindowedInstanceExplainer:
         self.numeric_feature_names = list(ft.model_input_spec.numeric_feature_names)
 
     def numeric_column_indices(self) -> np.ndarray:
-        """Flat (0..87) column indices that are numeric features -- the only
-        columns it's meaningful to add small Gaussian noise to for a stability
-        test (categorical one-hot columns must stay a valid one-hot pattern)."""
+        """Indices of the numeric columns. The stability test adds noise only to
+        these, since one-hot columns must stay 0 or 1."""
         idx = []
         for f in self.numeric_feature_names:
             idx.extend(self.feature_col_idx_map[f])
         return np.array(sorted(idx))
 
     def background_mean_vector(self, background: np.ndarray) -> np.ndarray:
-        """Mean of the background sample -- the 'baseline/unknown' value used
-        when masking a feature out for faithfulness testing. For one-hot
-        categorical groups this is a soft (non-one-hot) average vector, which
-        is the standard, simple convention for occlusion-based faithfulness
-        tests (as opposed to KernelSHAP's own sampling-based masking)."""
+        """Mean of the background flows, used as the value of a masked feature.
+        For categorical features this is the average of the one-hot columns."""
         return background.mean(axis=0)
 
     def flat_vector_for_index(self, i1: int) -> np.ndarray:
-        """The real, observed flat feature vector for flow i1 (what we explain)."""
+        """Feature vector of flow i1."""
         return self.ft.X.iloc[i1][self.all_columns].values.astype("float32")
 
     def context_for_index(self, i1: int) -> dict:
-        """Real preceding window_size-1 rows, split per feature -> (window_size-1, k) arrays."""
+        """The window_size-1 flows before flow i1, as one array per feature."""
         context_df = self.ft.X.iloc[(i1 - self.window_size) + 1: i1]
         assert len(context_df) == self.window_size - 1, "index too close to start of dataframe"
         context = {}

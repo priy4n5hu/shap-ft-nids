@@ -1,22 +1,14 @@
-"""
-Day 2: real baseline training run (not a smoke test). Shallow 2-layer
-transformer + Last Token head, trained on the official KDDTrain+ split and
-evaluated on the official KDDTest+ split (via EvaluationDatasetSampling.
-FilterColumn against the 'is_test' column) -- a proper generalization test,
-since KDDTest+ deliberately includes attack types absent from KDDTrain+.
+"""Train one model on NSL-KDD and evaluate it on the official test split.
 
-Uses FlowTransformer's own default training-loop parameters (epochs=100,
-steps_per_epoch=128, early_stopping_patience=5), i.e. NOT the tiny smoke-test
-values -- this is meant to produce a real, reportable number.
+    python baseline_train.py SEED
 
-NOTE ON REPRODUCIBILITY: FlowTransformer seeds its internal RandomState from
-OS entropy unless one is explicitly supplied, and Keras weight init is also
-unseeded by default -- so re-running this script (even unmodified, on the
-same machine) will NOT reproduce bit-identical numbers to a previous run.
-A fixed SEED is set below for exact repeatability of a single run; for the
-paper's final reported numbers, consider running 2-3 different seeds and
-reporting mean +/- std rather than a single run, given how cheap each run
-is (~3 minutes on CPU).
+Architecture: 2-layer encoder, 2 heads, Last Token head, window of 8 flows.
+Training uses KDDTrain+ and evaluation uses KDDTest+, which contains attack types
+that are not in the training data. Epochs, steps per epoch and early stopping are
+FlowTransformer's defaults.
+
+The seed sets the initial weights and the batch order. Multi-threaded CPU training
+is not bit-reproducible, so the same seed does not give identical weights.
 """
 import json
 import os
